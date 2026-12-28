@@ -404,7 +404,7 @@ class DefaultRestTestClient implements RestTestClient {
 		}
 
 		@Override
-		public <T extends S, R> T value(Function<@Nullable B, @Nullable R> bodyMapper, Consumer<? super @Nullable R> consumer) {
+		public <T extends S, R extends @Nullable Object> T value(Function<@Nullable B, R> bodyMapper, Consumer<? super R> consumer) {
 			this.result.assertWithDiagnostics(() -> {
 				B body = this.result.getResponseBody();
 				consumer.accept(bodyMapper.apply(body));
@@ -547,16 +547,19 @@ class DefaultRestTestClient implements RestTestClient {
 	private record MessageConverterMappingProvider(JsonConverterDelegate delegate) implements MappingProvider {
 
 		@Override
-		public <T> T map(Object value, Class<T> targetType, Configuration configuration) {
+		public <T> @Nullable T map(@Nullable Object value, Class<T> targetType, Configuration configuration) {
 			return mapToTargetType(value, ResolvableType.forClass(targetType));
 		}
 
 		@Override
-		public <T> T map(Object value, TypeRef<T> targetType, Configuration configuration) {
+		public <T> @Nullable T map(@Nullable Object value, TypeRef<T> targetType, Configuration configuration) {
 			return mapToTargetType(value, ResolvableType.forType(targetType.getType()));
 		}
 
-		private <T> T mapToTargetType(Object value, ResolvableType targetType) {
+		private <T> @Nullable T mapToTargetType(@Nullable Object value, ResolvableType targetType) {
+			if (value == null) {
+				return null;
+			}
 			try {
 				return delegate().map(value, targetType);
 			}
