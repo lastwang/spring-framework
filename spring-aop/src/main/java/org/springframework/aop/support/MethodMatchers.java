@@ -171,7 +171,25 @@ public abstract class MethodMatchers {
 
 		@Override
 		public boolean matches(Method method, Class<?> targetClass, @Nullable Object... args) {
-			return this.mm1.matches(method, targetClass, args) || this.mm2.matches(method, targetClass, args);
+			// The union matched statically if either part did, so each part needs to be
+			// checked statically again. A dynamic union may also be composed of a static
+			// and a dynamic part: the 3-arg matches method must only be called on a
+			// dynamic part, as it will probably be an unsupported operation otherwise.
+			return (matchesClass1(targetClass) && matchesAtRuntime(this.mm1, method, targetClass, args)) ||
+					(matchesClass2(targetClass) && matchesAtRuntime(this.mm2, method, targetClass, args));
+		}
+
+		private static boolean matchesAtRuntime(
+				MethodMatcher mm, Method method, Class<?> targetClass, @Nullable Object... args) {
+
+			if (mm.isRuntime()) {
+				// It is unknown at this point whether the target class is the subject of
+				// introductions, so we assume that it is for an introduction-aware part
+				// and leave the actual decision to its 3-arg matches method.
+				return (MethodMatchers.matches(mm, method, targetClass, true) &&
+						mm.matches(method, targetClass, args));
+			}
+			return mm.matches(method, targetClass);
 		}
 
 		@Override
