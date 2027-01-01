@@ -46,6 +46,19 @@ public enum MockReset {
 
 
 	/**
+	 * Boolean flag which tracks whether a reset strategy other than {@link #NONE}
+	 * has been applied to any {@link MockSettings} in the current JVM.
+	 * <p>Until then, there cannot be any mock to reset.
+	 * <p>This flag is static, since the static methods in this class can be used
+	 * to configure a mock without access to an {@code ApplicationContext}, and it
+	 * is never set back to {@code false}, since such a mock may reside in a cached
+	 * {@code ApplicationContext}.
+	 * @see #hasBeenApplied()
+	 */
+	private static volatile boolean applied;
+
+
+	/**
 	 * Create {@link MockSettings settings} to be used with mocks where reset
 	 * should occur before each test method runs.
 	 * @return mock settings
@@ -83,8 +96,20 @@ public enum MockReset {
 		Assert.notNull(settings, "Settings must not be null");
 		if (reset != null && reset != NONE) {
 			settings.invocationListeners(new ResetInvocationListener(reset));
+			applied = true;
 		}
 		return settings;
+	}
+
+	/**
+	 * Determine if a reset strategy other than {@link #NONE} has been applied to
+	 * any {@link MockSettings} in the current JVM.
+	 * @return {@code true} if there may be a mock to reset
+	 * @since 7.1.2
+	 * @see #apply(MockReset, MockSettings)
+	 */
+	static boolean hasBeenApplied() {
+		return applied;
 	}
 
 	/**
